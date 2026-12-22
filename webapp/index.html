@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 20px; background: #111; color: #f4f4f5; }
+    .box { background: #1c1c1e; border-radius: 14px; padding: 16px; }
+    .status { margin-top: 10px; font-size: 14px; color: #a1a1aa; }
+    button { margin-top: 14px; padding: 10px 14px; border: 0; border-radius: 10px; background: #2563eb; color: #fff; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>Меню</h2>
+    <div id="user">Загрузка...</div>
+    <div id="auth-status" class="status">Проверка подписи...</div>
+    <button id="recheck" type="button">Проверить снова</button>
+  </div>
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const u = tg.initDataUnsafe?.user;
+    document.getElementById("user").textContent = u
+      ? `${u.first_name || ""} ${u.last_name || ""} (ID: ${u.id})`.trim()
+      : "Открыто вне Telegram";
+
+    async function checkAuth() {
+      const statusEl = document.getElementById("auth-status");
+      try {
+        const res = await fetch("/api/auth", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ init_data: tg.initData || "" })
+        });
+        const data = await res.json();
+        statusEl.textContent = res.ok
+          ? `Подпись подтверждена (ID: ${data.user?.id ?? "—"})`
+          : `Ошибка проверки: ${data.detail || res.status}`;
+      } catch (e) {
+        statusEl.textContent = `Сбой запроса: ${e.message}`;
+      }
+    }
+
+    document.getElementById("recheck").addEventListener("click", checkAuth);
+    checkAuth();
+  </script>
+</body>
+</html>
