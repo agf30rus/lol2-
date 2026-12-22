@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Профиль</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #0e0e10);
+      --sec-bg: var(--tg-theme-secondary-bg-color, #18181b);
+      --card: #1c1c20;
+      --card-2: #242429;
+      --text: var(--tg-theme-text-color, #f5f5f7);
+      --hint: var(--tg-theme-hint-color, #8e8e93);
+      --accent: var(--tg-theme-button-color, #2b7fff);
+      --accent-text: var(--tg-theme-button-text-color, #ffffff);
+      --ok: #30d158;
+      --warn: #ff9f0a;
+      --bad: #ff453a;
+      --sep: rgba(255, 255, 255, 0.08);
+      --r-lg: 18px;
+      --r-md: 13px;
+      --r-sm: 11px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: calc(12px + env(safe-area-inset-top)) 14px calc(92px + env(safe-area-inset-bottom));
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      min-height: 36px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .back-btn {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      border: 0;
+      background: var(--card-2);
+      color: var(--text);
+      padding: 7px 11px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .back-btn.show { display: inline-flex; }
+
+    .title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(48, 209, 88, 0.14);
+      color: var(--ok);
+      border: 1px solid rgba(48, 209, 88, 0.28);
+      white-space: nowrap;
+    }
+
+    .pill.warn {
+      background: rgba(255, 159, 10, 0.14);
+      color: var(--warn);
+      border-color: rgba(255, 159, 10, 0.3);
+    }
+
+    .screen { display: none; animation: fadeIn 0.16s ease; }
+    .screen.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .group {
+      background: var(--card);
+      border: 1px solid var(--sep);
+      border-radius: var(--r-lg);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .group-pad { padding: 14px; }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 14px;
+      font-size: 14px;
+      border-bottom: 1px solid var(--sep);
+    }
+
+    .kv-row:last-child { border-bottom: 0; }
+    .kv-label { color: var(--hint); display: flex; align-items: center; gap: 8px; }
+    .kv-val { font-weight: 600; text-align: right; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+
+    .banner {
+      border-radius: var(--r-md);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      line-height: 1.4;
+      background: rgba(255, 69, 58, 0.12);
+      border: 1px solid rgba(255, 69, 58, 0.28);
+      color: #ffb4ae;
+    }
+
+    .banner.ok {
+      background: rgba(48, 209, 88, 0.12);
+      border-color: rgba(48, 209, 88, 0.28);
+      color: #a9f5be;
+    }
+
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .action-btn {
+      width: 100%;
+      border: 1px solid var(--sep);
+      background: var(--card);
+      color: var(--text);
+      border-radius: var(--r-md);
+      padding: 13px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.07s ease, background 0.15s ease;
+    }
+
+    .action-btn:active { transform: scale(0.985); background: var(--card-2); }
+    .action-btn.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: transparent;
+    }
+
+    .action-btn.sub {
+      justify-content: space-between;
+      text-align: left;
+    }
+
+    .sub-meta {
+      font-size: 12px;
+      color: var(--hint);
+      font-weight: 500;
+    }
+
+    .ext-arrow { color: var(--hint); font-size: 13px; }
+
+    .section-cap {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--hint);
+      margin: 14px 4px 6px;
+    }
+
+    .note {
+      font-size: 12px;
+      color: var(--hint);
+      line-height: 1.45;
+      margin-top: 8px;
+    }
+
+    .input {
+      width: 100%;
+      border: 1px solid var(--sep);
+      background: var(--card-2);
+      color: var(--text);
+      border-radius: var(--r-sm);
+      padding: 12px 13px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .input:focus { border-color: var(--accent); }
+
+    .device-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--sep);
+      font-size: 14px;
+    }
+    .device-item:last-child { border-bottom: 0; }
+
+    .chip {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--card-2);
+      color: var(--hint);
+    }
+
+    /* Нижний нативный бар */
+    .tabbar {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      width: min(492px, calc(100% - 24px));
+      background: rgba(28, 28, 32, 0.86);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid var(--sep);
+      border-radius: 22px;
+      padding: 5px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3px;
+      z-index: 40;
+    }
+
+    .tab {
+      border: 0;
+      background: transparent;
+      color: var(--hint);
+      border-radius: 17px;
+      padding: 7px 4px;
+      font-size: 10px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+
+    .tab.active {
+      background: var(--card-2);
+      color: var(--text);
+    }
+
+    .tab span:first-child { font-size: 17px; line-height: 1.05; }
+
+    /* Тост */
+    .toast {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translate(-50%, -12px);
+      background: rgba(38, 38, 43, 0.96);
+      color: #fff;
+      border: 1px solid var(--sep);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 60;
+      white-space: nowrap;
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* Нижний лист (Sheet) */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+    .backdrop.show { display: flex; }
+
+    .sheet {
+      width: min(520px, 100%);
+      background: var(--card);
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
+      border: 1px solid var(--sep);
+      padding: 16px 16px calc(22px + env(safe-area-inset-bottom));
+    }
+    .sheet-title { font-size: 16px; font-weight: 700; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast">Готово</div>
+
+  <div class="app">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button id="back-btn" class="back-btn" type="button" onclick="goBack()">← Назад</button>
+        <div id="screen-title" class="title">Профиль</div>
+      </div>
+      <div id="auth-pill" class="pill warn">Проверка…</div>
+    </div>
+
+    <!-- 1. ПРОФИЛЬ -->
+    <section id="scr-profile" class="screen active">
+      <div class="group">
+        <div class="kv-row">
+          <span class="kv-label">ID Идентификатор</span>
+          <span id="ui-id" class="kv-val mono">—</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-label">Баланс</span>
+          <span id="ui-balance" class="kv-val">176 ₽</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-label">Друзей</span>
+          <span id="ui-friends" class="kv-val">1</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-label">Почта</span>
+          <span id="ui-email" class="kv-val" style="color:var(--hint);">Не привязана</span>
+        </div>
+      </div>
+
+      <div class="btn-stack">
+        <button class="action-btn primary" type="button" onclick="openScreen('sub')">🛡 Ваша подписка</button>
+        <button class="action-btn" type="button" onclick="openScreen('pay')">💰 Пополнить баланс</button>
+      </div>
+
+      <div class="grid-2">
+        <button class="action-btn" type="button" onclick="openScreen('ref')">👥 Пригласить</button>
+        <button class="action-btn" type="button" onclick="openScreen('gift')">🎁 Подарить</button>
+        <button class="action-btn" type="button" onclick="openSheet('email')">✉️ Привязать почту</button>
+        <button class="action-btn" type="button" onclick="openSheet('promo')">🎟 Промокод</button>
+      </div>
+
+      <div class="btn-stack">
+        <button class="action-btn" type="button" onclick="openScreen('node')">🌐 Свой сервер</button>
+      </div>
+
+      <div class="grid-2">
+        <button class="action-btn sub" type="button" onclick="openExt('support')">
+          <span>Поддержка</span><span class="ext-arrow">↗</span>
+        </button>
+        <button class="action-btn sub" type="button" onclick="openExt('news')">
+          <span>Новости</span><span class="ext-arrow">↗</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. ПОДПИСКА -->
+    <section id="scr-sub" class="screen">
+      <div id="sub-banner" class="banner">
+        Подписка истекла. Продлите её, чтобы активировать ключи и автоподключение.
+      </div>
+
+      <div class="group">
+        <div class="kv-row">
+          <span class="kv-label">Ставка</span>
+          <span class="kv-val">6 ₽ / день</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-label">Ссылка подписки</span>
+          <span id="ui-sub-short" class="kv-val mono">sub/demo</span>
+        </div>
+      </div>
+
+      <div class="btn-stack">
+        <button class="action-btn primary" type="button" onclick="copySub()">🛡 Настроить VPN (копировать)</button>
+        <button class="action-btn" type="button" onclick="showToast('Открой клиент и вставь ссылку подписки')">🚀 Добавить в приложение</button>
+        <button class="action-btn" type="button" onclick="openScreen('pay')">🔄 Продлить подписку</button>
+        <button class="action-btn" type="button" onclick="openScreen('node')">🌐 ByPass подписка / сервер</button>
+        <button class="action-btn" type="button" onclick="openScreen('devices')">📱 Менеджер устройств</button>
+        <button class="action-btn" type="button" onclick="openScreen('gift')">📅 Изменить длительность / тариф</button>
+      </div>
+    </section>
+
+    <!-- 3. ОПЛАТА И ТАРИФЫ -->
+    <section id="scr-pay" class="screen">
+      <div class="group group-pad">
+        <div style="font-weight:700;margin-bottom:4px;">Плата за подписку: 6 ₽ за день</div>
+        <div class="note" style="margin-top:0;">Выберите способ пополнения или готовый период.</div>
+      </div>
+
+      <div class="section-cap">Способы оплаты</div>
+      <div class="btn-stack">
+        <button class="action-btn" type="button" onclick="payMethod('СБП')">⚡ СБП</button>
+        <button class="action-btn" type="button" onclick="payMethod('Карта РФ')">💳 Карта РФ</button>
+        <button class="action-btn" type="button" onclick="payMethod('Карта иностранная')">🌍 Карта иностранная</button>
+        <button class="action-btn" type="button" onclick="payMethod('Криптовалюта')">🪙 Криптовалюта</button>
+      </div>
+
+      <div class="section-cap">Тарифы</div>
+      <div class="btn-stack">
+        <button class="action-btn sub" type="button" onclick="selectTariff('Ежедневная', '6 ₽')">
+          <span>Ежедневная</span><span class="kv-val">6 ₽ →</span>
+        </button>
+        <button class="action-btn sub" type="button" onclick="selectTariff('1 месяц', '150 ₽')">
+          <span>1 месяц</span><span class="kv-val">150 ₽ →</span>
+        </button>
+        <button class="action-btn sub" type="button" onclick="selectTariff('3 месяца', '375 ₽')">
+          <span>3 месяца</span><span class="kv-val">375 ₽ →</span>
+        </button>
+        <button class="action-btn sub" type="button" onclick="selectTariff('6 месяцев', '690 ₽')">
+          <span>6 месяцев</span><span class="kv-val">690 ₽ →</span>
+        </button>
+        <button class="action-btn sub" type="button" onclick="selectTariff('3 года', '3000 ₽')">
+          <span>3 года</span><span class="kv-val">3000 ₽ →</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. РЕФЕРАЛЬНАЯ ПРОГРАММА -->
+    <section id="scr-ref" class="screen">
+      <div class="group">
+        <div class="kv-row"><span class="kv-label">Доход с 1 друга</span><span class="kv-val">~0 ₽</span></div>
+        <div class="kv-row"><span class="kv-label">Всего заработано</span><span class="kv-val">0 ₽</span></div>
+        <div class="kv-row"><span class="kv-label">Доступно к выводу</span><span class="kv-val">0 ₽</span></div>
+      </div>
+
+      <div class="group group-pad">
+        <div style="font-weight:700;margin-bottom:6px;">Пороги вывода</div>
+        <div class="note" style="margin-top:0;">
+          • На баланс бота — от 250 ₽<br/>
+          • По СБП — от 500 ₽<br/>
+          • На карту — от 1000 ₽<br/>
+          • В криптовалюте — от 5000 ₽
+        </div>
+      </div>
+
+      <div class="banner ok">30% с каждого пополнения приглашённого друга — без ограничения по времени.</div>
+
+      <div class="btn-stack">
+        <button class="action-btn primary" type="button" onclick="copyRef()">Скопировать реферальную ссылку</button>
+        <button class="action-btn" type="button" onclick="showToast('Недостаточно средств для вывода')">📩 Вывести средства</button>
+      </div>
+    </section>
+
+    <!-- 5. ПОДАРОК -->
+    <section id="scr-gift" class="screen">
+      <div class="group group-pad">
+        <div style="font-weight:700;margin-bottom:6px;">Подарить подписку</div>
+        <div class="note" style="margin-top:0;">Выберите период — сформируем ссылку активации для друга.</div>
+      </div>
+      <div class="btn-stack">
+        <button class="action-btn sub" type="button" onclick="makeGift('1 месяц', '150 ₽')"><span>🎁 1 месяц</span><span class="sub-meta">150 ₽</span></button>
+        <button class="action-btn sub" type="button" onclick="makeGift('3 месяца', '375 ₽')"><span>🎁 3 месяца</span><span class="sub-meta">375 ₽</span></button>
+        <button class="action-btn sub" type="button" onclick="makeGift('6 месяцев', '690 ₽')"><span>🎁 6 месяцев</span><span class="sub-meta">690 ₽</span></button>
+        <button class="action-btn sub" type="button" onclick="makeGift('3 года', '3000 ₽')"><span>🎁 3 года</span><span class="sub-meta">3000 ₽</span></button>
+      </div>
+    </section>
+
+    <!-- 6. УСТРОЙСТВА -->
+    <section id="scr-devices" class="screen">
+      <div class="group">
+        <div class="device-item">
+          <div>
+            <div style="font-weight:600;">iPhone (текущее)</div>
+            <div class="note" style="margin:2px 0 0;">Прага, Чехия • VLESS Reality</div>
+          </div>
+          <span class="chip">Активно</span>
+        </div>
+        <div class="device-item">
+          <div>
+            <div style="font-weight:600;">Резервный профиль</div>
+            <div class="note" style="margin:2px 0 0;">Авто-переключение при сбое IP</div>
+          </div>
+          <span class="chip">Готов</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. СВОЙ СЕРВЕР -->
+    <section id="scr-node" class="screen">
+      <div class="group group-pad">
+        <div style="font-weight:700;margin-bottom:6px;">Маршрутизация и ноды</div>
+        <div class="note" style="margin-top:0;">
+          Основной узел: Прага (Чехия). Резервные узлы подключаются через подписку без смены ссылки клиента.
+        </div>
+      </div>
+      <div class="btn-stack">
+        <button class="action-btn" type="button" onclick="showToast('Выбрана Прага (основной)')">🇨🇿 Прага — Основной</button>
+        <button class="action-btn" type="button" onclick="showToast('Резерв включён в подписку')">🇩🇪 Франкфурт — Резерв</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- НИЖНЯЯ НАВИГАЦИЯ -->
+  <nav class="tabbar">
+    <button class="tab active" data-scr="profile" type="button" onclick="openScreen('profile')">
+      <span>👤</span><span>Профиль</span>
+    </button>
+    <button class="tab" data-scr="sub" type="button" onclick="openScreen('sub')">
+      <span>🛡</span><span>Подписка</span>
+    </button>
+    <button class="tab" data-scr="pay" type="button" onclick="openScreen('pay')">
+      <span>💳</span><span>Оплата</span>
+    </button>
+    <button class="tab" data-scr="ref" type="button" onclick="openScreen('ref')">
+      <span>👥</span><span>Друзья</span>
+    </button>
+  </nav>
+
+  <!-- SHEET ДЛЯ ПОЧТЫ / ПРОМОКОДА -->
+  <div id="backdrop" class="backdrop" onclick="closeSheet(event)">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div id="sheet-title" class="sheet-title">Почта</div>
+      <input id="sheet-input" class="input" type="text" placeholder="name@example.com" />
+      <div class="note" id="sheet-hint">Нужна для чеков об оплате и восстановления доступа.</div>
+      <div class="btn-stack" style="margin-top:12px;margin-bottom:0;">
+        <button class="action-btn primary" type="button" onclick="submitSheet()">Сохранить</button>
+        <button class="action-btn" type="button" onclick="closeSheet()">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      try { tg.setHeaderColor?.(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0e0e10'); } catch {}
+    }
+
+    const TITLES = {
+      profile: "Профиль",
+      sub: "Ваша подписка",
+      pay: "Пополнение и тарифы",
+      ref: "Реферальная программа",
+      gift: "Подарить подписку",
+      devices: "Менеджер устройств",
+      node: "Свой сервер",
+    };
+
+    let historyStack = ["profile"];
+    let sheetMode = "email";
+    let user = tg?.initDataUnsafe?.user || null;
+
+    function haptic(type = "light") {
+      try { tg?.HapticFeedback?.impactOccurred(type); } catch {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+
+    function openScreen(name, push = true) {
+      haptic();
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(`scr-${name}`).classList.add("active");
+      document.getElementById("screen-title").textContent = TITLES[name] || "Меню";
+
+      if (push && historyStack[historyStack.length - 1] !== name) {
+        historyStack.push(name);
+      }
+      document.getElementById("back-btn").classList.toggle("show", historyStack.length > 1);
+
+      document.querySelectorAll(".tab").forEach(t => {
+        t.classList.toggle("active", t.dataset.scr === name);
+      });
+    }
+
+    function goBack() {
+      haptic();
+      if (historyStack.length > 1) {
+        historyStack.pop();
+        openScreen(historyStack[historyStack.length - 1], false);
+      }
+    }
+
+    function openSheet(mode) {
+      haptic();
+      sheetMode = mode;
+      const title = document.getElementById("sheet-title");
+      const input = document.getElementById("sheet-input");
+      const hint = document.getElementById("sheet-hint");
+
+      if (mode === "email") {
+        title.textContent = "Привязать почту";
+        input.type = "email";
+        input.placeholder = "name@example.com";
+        hint.textContent = "Нужна для чеков об оплате и восстановления доступа к подписке.";
+      } else {
+        title.textContent = "Промокод";
+        input.type = "text";
+        input.placeholder = "Введите код";
+        hint.textContent = "Отправьте промокод для проверки на сервере.";
+      }
+      input.value = "";
+      document.getElementById("backdrop").classList.add("show");
+    }
+
+    function closeSheet(ev) {
+      if (ev && ev.target !== ev.currentTarget) return;
+      document.getElementById("backdrop").classList.remove("show");
+    }
+
+    function submitSheet() {
+      const val = document.getElementById("sheet-input").value.trim();
+      if (!val) return showToast("Поле пустое");
+      if (sheetMode === "email") {
+        document.getElementById("ui-email").textContent = val;
+        document.getElementById("ui-email").style.color = "var(--ok)";
+        showToast("Почта сохранена");
+      } else {
+        showToast(`Промокод ${val} отправлен`);
+      }
+      document.getElementById("backdrop").classList.remove("show");
+    }
+
+    function copyText(text, label) {
+      haptic();
+      navigator.clipboard?.writeText(text)
+        .then(() => showToast(label))
+        .catch(() => showToast("Не удалось скопировать"));
+    }
+
+    function copySub() {
+      const uid = user?.id || "demo";
+      copyText(`https://${location.host}/sub/${uid}`, "Ссылка подписки скопирована");
+    }
+
+    function copyRef() {
+      const uid = user?.id || "demo";
+      copyText(`https://t.me/ВАШ_БОТ?start=ref_${uid}`, "Реф. ссылка скопирована");
+    }
+
+    function payMethod(name) {
+      haptic();
+      showToast(`Выбран способ: ${name}`);
+    }
+
+    function selectTariff(name, price) {
+      haptic();
+      showToast(`Тариф ${name} (${price}) готов к оплате`);
+    }
+
+    function makeGift(name, price) {
+      haptic();
+      copyText(`https://t.me/ВАШ_БОТ?start=gift_${encodeURIComponent(name)}`, `Подарок ${name} (${price}) скопирован`);
+    }
+
+    function openExt(kind) {
+      const url = kind === "support" ? "https://t.me/ВАШ_САППОРТ" : "https://t.me/ВАШ_КАНАЛ";
+      if (tg?.openTelegramLink) tg.openTelegramLink(url);
+      else window.open(url, "_blank");
+    }
+
+    async function verifyInitData() {
+      const pill = document.getElementById("auth-pill");
+      try {
+        const res = await fetch("/api/auth", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ init_data: tg?.initData || "" }),
+        });
+        if (!res.ok) throw new Error("unauthorized");
+        const data = await res.json();
+        if (data.user) user = data.user;
+        pill.textContent = "Verified";
+        pill.classList.remove("warn");
+      } catch {
+        pill.textContent = "Demo";
+        pill.classList.add("warn");
+      }
+
+      const id = user?.id ?? "7190177161";
+      document.getElementById("ui-id").textContent = String(id);
+      document.getElementById("ui-sub-short").textContent = `sub/${id}`;
+    }
+
+    verifyInitData();
+  </script>
+</body>
+</html>
